@@ -1,7 +1,7 @@
 # CNB 云原生构建配置（https://docs.cnb.cool）
 # 说明：
-# - 适合在 CNB 国内高速环境中自动跑前端测试、类型检查与构建
-# - Windows (.exe) 与 macOS (.dmg) 仍由 GitHub Actions (.github/workflows/build.yml) 原生打包发布
+# - Linux 托管节点负责快速跑测试、类型检查与前端构建
+# - macOS 自定义 Runner（namespace: group, tags: [mac, arm64]）在推送 v* 标签时自动打包 .dmg
 
 main:
   push:
@@ -51,3 +51,22 @@ $:
             npm test
             npx tsc --noEmit
             npm run build
+
+    # 在你接入的 Mac 自定义 Runner 上打包 Tauri (Rust) .dmg 安装包
+    - runner:
+        namespace: group
+        tags:
+          - mac
+          - arm64
+      stages:
+        - name: 检查 Mac 构建环境
+          script: |
+            sw_vers
+            uname -m
+            node -v
+            rustc --version || echo "提示：请先在 Mac 上安装 Rust (https://rustup.rs)"
+        - name: 安装依赖并打包 macOS .dmg
+          script: |
+            npm ci
+            npx @tauri-apps/cli build --target aarch64-apple-darwin
+            ls -lh src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/
