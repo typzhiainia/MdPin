@@ -1,0 +1,53 @@
+# CNB 云原生构建配置（https://docs.cnb.cool）
+# 说明：
+# - 适合在 CNB 国内高速环境中自动跑前端测试、类型检查与构建
+# - Windows (.exe) 与 macOS (.dmg) 仍由 GitHub Actions (.github/workflows/build.yml) 原生打包发布
+
+main:
+  push:
+    - docker:
+        image: node:22
+      stages:
+        - name: 安装依赖
+          script: npm ci
+        - name: 运行单元测试
+          script: npm test
+        - name: 类型检查与前端构建
+          script: |
+            npx tsc --noEmit
+            npm run build
+
+web:
+  push:
+    - docker:
+        image: node:22
+      stages:
+        - name: 安装依赖
+          script: npm ci
+        - name: 构建 Web 端产物
+          script: |
+            npm test
+            npx tsc --noEmit
+            npm run build
+
+$:
+  tag_push:
+    - docker:
+        image: node:22
+      stages:
+        - name: 校验标签与 package.json 版本号
+          script: |
+            TAG_VERSION="${CNB_BRANCH#v}"
+            PKG_VERSION="$(node -p "require('./package.json').version")"
+            echo "CNB 标签版本: $TAG_VERSION"
+            echo "package.json 版本: $PKG_VERSION"
+            if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+              echo "版本号不一致！标签是 v$TAG_VERSION，但 package.json 是 $PKG_VERSION"
+              exit 1
+            fi
+        - name: 安装依赖并构建前端
+          script: |
+            npm ci
+            npm test
+            npx tsc --noEmit
+            npm run build
