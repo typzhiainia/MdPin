@@ -1,8 +1,19 @@
 import type { AppConfig, BoardData, CardItem, ConfigPatch, RemoteProvider } from '../types';
 
 const desktop = typeof window !== 'undefined' ? window.mdpinDesktop : undefined;
+const tauriInternals = typeof window !== 'undefined'
+  ? (window as unknown as { __TAURI_INTERNALS__?: { invoke: <T>(cmd: string, args?: Record<string, unknown>) => Promise<T> } }).__TAURI_INTERNALS__
+  : undefined;
 
-export const isDesktop = Boolean(desktop?.isDesktop);
+export const isTauri = Boolean(tauriInternals?.invoke);
+export const isDesktop = Boolean(desktop?.isDesktop || isTauri);
+
+async function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (!tauriInternals?.invoke) {
+    throw new Error('Tauri runtime not available');
+  }
+  return tauriInternals.invoke<T>(cmd, args);
+}
 
 async function httpJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -71,10 +82,12 @@ export const api = {
   },
   async getConfig(): Promise<AppConfig> {
     if (desktop) return desktop.getConfig();
+    if (isTauri) return tauriInvoke<AppConfig>('get_config');
     return httpJson<AppConfig>('/api/config');
   },
   async saveConfig(patch: ConfigPatch): Promise<AppConfig> {
     if (desktop) return desktop.saveConfig(patch);
+    if (isTauri) return tauriInvoke<AppConfig>('save_config', { patch });
     return httpJson<AppConfig>('/api/config', { method: 'PUT', body: JSON.stringify(patch) });
   },
   async remoteTest(payload?: { provider?: RemoteProvider; repo?: string; branch?: string; token?: string }) {
@@ -93,6 +106,7 @@ export const api = {
   },
   async setAlwaysOnTop(value: boolean): Promise<boolean> {
     if (desktop) return desktop.setAlwaysOnTop(value);
+    if (isTauri) return tauriInvoke<boolean>('set_always_on_top', { value });
     const cfg = await httpJson<AppConfig>('/api/config', {
       method: 'PUT',
       body: JSON.stringify({ alwaysOnTop: value }),
@@ -101,6 +115,7 @@ export const api = {
   },
   async setOpacity(value: number): Promise<number> {
     if (desktop) return desktop.setOpacity(value);
+    if (isTauri) return value;
     const cfg = await httpJson<AppConfig>('/api/config', {
       method: 'PUT',
       body: JSON.stringify({ opacity: value }),
@@ -109,10 +124,11 @@ export const api = {
   },
   async setCompact(value: boolean): Promise<boolean> {
     if (desktop) return desktop.setCompact(value);
+    if (isTauri) return tauriInvoke<boolean>('set_compact', { value });
     return value;
   },
   subscribeBoardChanges(onChange: () => void): () => void {
-    if (desktop) return () => {};
+    if (desktop || isTauri) return () => {};
     const source = new EventSource('/api/events');
     const handler = () => onChange();
     source.addEventListener('board-changed', handler);
@@ -130,6 +146,7 @@ export const api = {
   },
   async getAppVersion(): Promise<string> {
     if (desktop) return desktop.getAppVersion();
+    if (isTauri) return tauriInvoke<string>('get_app_version');
     return '0.1.0';
   },
   async checkUpdate() {
