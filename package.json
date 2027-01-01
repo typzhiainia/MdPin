@@ -25,6 +25,10 @@
     "tasks"
   ],
   "license": "MIT",
+  "author": {
+    "name": "typzhiainia",
+    "email": "typzhiainia@users.noreply.github.com"
+  },
   "dependencies": {
     "electron-updater": "^6.8.11",
     "lucide-react": "^0.468.0",
@@ -83,7 +87,8 @@
       {
         "provider": "github",
         "owner": "typzhiainia",
-        "repo": "mdpin"
+        "repo": "MdPin",
+        "releaseType": "release"
       }
     ]
   }
