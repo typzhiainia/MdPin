@@ -1,6 +1,6 @@
 {
   "name": "mdpin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first, Markdown-driven, always-on-top Kanban desktop app with CNB Git sync.",
   "main": "electron/main.cjs",
   "type": "module",

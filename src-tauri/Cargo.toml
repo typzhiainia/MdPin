@@ -1,6 +1,6 @@
 [package]
 name = "mdpin"
-version = "0.1.0"
+version = "0.2.0"
 description = "纯云端、无本地数据、密钥 AES-256-GCM 加密的可置顶桌面 Markdown 知识库 & 看板"
 authors = ["typzhiainia"]
 edition = "2021"
