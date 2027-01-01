@@ -61,12 +61,19 @@ $:
       stages:
         - name: 检查 Mac 构建环境
           script: |
+            export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.cargo/bin:$HOME/.volta/bin:$PATH"
+            [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+            [ -s "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
             sw_vers
             uname -m
-            node -v
-            rustc --version || echo "提示：请先在 Mac 上安装 Rust (https://rustup.rs)"
+            which node npm npx rustc cargo || true
+            node -v || echo "提示：未找到 Node.js，请确认已安装 (brew install node)"
+            rustc --version || echo "提示：未找到 Rust，请确认已安装 (https://rustup.rs)"
         - name: 安装依赖并打包 macOS .dmg
           script: |
+            export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.cargo/bin:$HOME/.volta/bin:$PATH"
+            [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+            [ -s "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
             npm ci
             npx @tauri-apps/cli build --target aarch64-apple-darwin
             ls -lh src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/
